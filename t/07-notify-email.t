@@ -478,4 +478,152 @@ use_ok('ChangeTrack::Test::MockSendmail');
     like($body4, qr/^Revision:\s*git-sha-789$/m, '4-arg _format_body includes Revision: git-sha-789');
 }
 
+########################################################################
+# MIME Headers and UTF-8 Encoding
+########################################################################
+{
+    require Encode;
+
+    # 1. MIME headers and raw UTF-8 byte diffs (simulating Util::run_cmd)
+    {
+        my ($script, $capture) = ChangeTrack::Test::MockSendmail->create;
+
+        my $n = ChangeTrack::Notify::Email->new(
+            sendmail_path => $script,
+            from          => 'ct@testhost',
+            to            => ['admin@example.com'],
+        );
+
+        my $raw_cafe    = "+# caf\xC3\xA9";
+        my $raw_snowman = "+# \xE2\x98\x83";
+        ok(!utf8::is_utf8($raw_cafe),    'raw UTF-8 byte fixture cafe lacks UTF8 flag');
+        ok(!utf8::is_utf8($raw_snowman), 'raw UTF-8 byte fixture snowman lacks UTF8 flag');
+
+        my $report = ChangeTrack::Report->new(start_time => 1000000000);
+        $report->add_change(
+            path         => '/etc/utf8.conf',
+            is_new       => 0,
+            is_sensitive => 0,
+            diff         => [$raw_cafe, $raw_snowman],
+        );
+
+        my @warn;
+        {
+            local $SIG{__WARN__} = sub { push @warn, @_ };
+            $n->send($report);
+        }
+
+        is(scalar @warn, 0, 'raw UTF-8 diff produces zero warnings');
+
+        my $cap = ChangeTrack::Test::MockSendmail->read_capture($capture);
+        ok(defined $cap, 'raw UTF-8 capture readable');
+        is($cap->{headers}{'MIME-Version'}, '1.0', 'MIME-Version: 1.0 header present');
+        is($cap->{headers}{'Content-Type'}, 'text/plain; charset=UTF-8', 'Content-Type UTF-8 header present');
+        is($cap->{headers}{'Content-Transfer-Encoding'}, '8bit', 'Content-Transfer-Encoding: 8bit header present');
+
+        like($cap->{body},   qr/\+# caf\xC3\xA9/,             'raw UTF-8 cafe single-encoded on wire');
+        like($cap->{body},   qr/\+# \xE2\x98\x83/,             'raw UTF-8 snowman single-encoded on wire');
+        unlike($cap->{body}, qr/\xC3\x83\xC2\xA9/,             'no double-encoded cafe bytes on wire');
+        unlike($cap->{body}, qr/\xC3\xA2\xC2\x98\xC2\x83/,     'no double-encoded snowman bytes on wire');
+
+        my $decoded = eval { Encode::decode('UTF-8', $cap->{body}, Encode::FB_CROAK()) };
+        is($@, '', 'raw UTF-8 email body decodes strictly as UTF-8');
+        like($decoded, qr/caf\x{00e9}/, 'decoded body preserves e-acute');
+        like($decoded, qr/\x{2603}/,    'decoded body preserves snowman');
+
+        unlink $script, $capture;
+    }
+
+    # 2. Decoded Perl character strings (simulating use utf8 callers)
+    {
+        my ($script, $capture) = ChangeTrack::Test::MockSendmail->create;
+
+        my $n = ChangeTrack::Notify::Email->new(
+            sendmail_path => $script,
+            from          => 'ct@testhost',
+            to            => ['admin@example.com'],
+        );
+
+        my $report = ChangeTrack::Report->new(start_time => 1000000000);
+        $report->add_change(
+            path         => '/etc/utf8-chars.conf',
+            is_new       => 0,
+            is_sensitive => 0,
+            diff         => ["+# r\x{00e9}sum\x{00e9}", "+# \x{2603}"],
+        );
+
+        my @warn;
+        {
+            local $SIG{__WARN__} = sub { push @warn, @_ };
+            $n->send($report);
+        }
+
+        is(scalar @warn, 0, 'decoded character diff produces zero warnings');
+
+        my $cap = ChangeTrack::Test::MockSendmail->read_capture($capture);
+        ok(defined $cap, 'decoded character capture readable');
+        like($cap->{body}, qr/\+# r\xC3\xA9sum\xC3\xA9/, 'decoded resume encoded cleanly as UTF-8');
+        like($cap->{body}, qr/\+# \xE2\x98\x83/,         'decoded snowman encoded cleanly as UTF-8');
+
+        unlink $script, $capture;
+    }
+
+    # 3. Mixed raw UTF-8 bytes and decoded wide characters in the same report
+    {
+        my ($script, $capture) = ChangeTrack::Test::MockSendmail->create;
+
+        my $n = ChangeTrack::Notify::Email->new(
+            sendmail_path => $script,
+            from          => 'ct@testhost',
+            to            => ['admin@example.com'],
+        );
+
+        my $report = ChangeTrack::Report->new(start_time => 1000000000);
+        $report->add_change(
+            path         => '/etc/utf8-mixed.conf',
+            is_new       => 0,
+            is_sensitive => 0,
+            diff         => ["+# caf\xC3\xA9", "+# \x{2603}"],
+        );
+        $n->send($report);
+
+        my $cap = ChangeTrack::Test::MockSendmail->read_capture($capture);
+        ok(defined $cap, 'mixed UTF-8 capture readable');
+        like($cap->{body},   qr/\+# caf\xC3\xA9/,         'mixed: raw UTF-8 line not corrupted by wide sibling');
+        like($cap->{body},   qr/\+# \xE2\x98\x83/,         'mixed: wide character line encoded cleanly');
+        unlike($cap->{body}, qr/\xC3\x83\xC2\xA9/,         'mixed: no Latin-1 upgrade corruption');
+
+        unlink $script, $capture;
+    }
+
+    # 4. Raw non-UTF-8 (Latin-1) bytes in diff fall back gracefully to valid UTF-8
+    {
+        my ($script, $capture) = ChangeTrack::Test::MockSendmail->create;
+
+        my $n = ChangeTrack::Notify::Email->new(
+            sendmail_path => $script,
+            from          => 'ct@testhost',
+            to            => ['admin@example.com'],
+        );
+
+        my $report = ChangeTrack::Report->new(start_time => 1000000000);
+        $report->add_change(
+            path         => '/etc/latin1.conf',
+            is_new       => 0,
+            is_sensitive => 0,
+            diff         => ["+# caf\xE9"],
+        );
+        $n->send($report);
+
+        my $cap = ChangeTrack::Test::MockSendmail->read_capture($capture);
+        ok(defined $cap, 'Latin-1 fallback capture readable');
+        like($cap->{body}, qr/\+# caf\xC3\xA9/, 'Latin-1 fallback encodes cleanly to UTF-8');
+
+        my $decoded = eval { Encode::decode('UTF-8', $cap->{body}, Encode::FB_CROAK()) };
+        is($@, '', 'Latin-1 fallback email body decodes strictly as UTF-8');
+
+        unlink $script, $capture;
+    }
+}
+
 done_testing();

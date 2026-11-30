@@ -6,6 +6,12 @@ All notable changes will be documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Email MIME headers and UTF-8 encoding (`ChangeTrack::Notify::Email`):**
+ - Added `MIME-Version: 1.0` and `Content-Transfer-Encoding: 8bit` headers alongside `Content-Type: text/plain; charset=UTF-8` for RFC 2045 compliance.
+ - Enabled `use v5.20;` and `use utf8;` in `lib/ChangeTrack/Notify/Email.pm` and normalized incoming byte strings from VCS diffs via `_decode_utf8_safe()` before formatting and final UTF-8 encoding, preventing double UTF-8 encoding of non-ASCII diff content.
+
 ## [0.7.6] - 2026-11-17
 ### Added
 

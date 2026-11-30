@@ -10,8 +10,9 @@
 
 package ChangeTrack::Notify::Email;
 
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 =head1 NAME
 
 ChangeTrack::Notify::Email - email notifier for changetrack-ng
@@ -29,10 +30,9 @@ message header and file change blocks.  Heartbeat is always disabled (anti-spam)
 
 =cut
 
-use feature qw(say);
 use parent 'ChangeTrack::Notify::Base';
 use Carp qw(carp);
-use Encode qw(encode);
+use Encode qw(decode encode FB_CROAK LEAVE_SRC);
 use POSIX qw(strftime);
 
 use ChangeTrack::Util qw(hostname fqdn run_cmd);
@@ -110,9 +110,26 @@ sub send_changes {
     }
 }
 
+# _decode_utf8_safe -- Normalize an input string to a Perl character string
+# without double-encoding raw UTF-8 bytes from external VCS commands.
+# Already-decoded strings and pure ASCII pass through; raw non-ASCII bytes
+# are strictly decoded as UTF-8 when valid, falling back to Latin-1 byte
+# semantics if the tracked file contained non-UTF-8 bytes.
+sub _decode_utf8_safe {
+    my ($str) = @_;
+    return $str unless defined $str;
+    return $str if utf8::is_utf8($str) || $str !~ /[^\x00-\x7F]/;
+
+    my $decoded = eval { decode('UTF-8', $str, FB_CROAK | LEAVE_SRC) };
+    return defined $decoded ? $decoded : $str;
+}
+
 # _format_body -- Build the plain-text email body from a list of change entries.
 sub _format_body {
     my ($self, $changes, $host, $date, $report_or_rev) = @_;
+
+    $host = _decode_utf8_safe($host);
+    $date = _decode_utf8_safe($date);
 
     my $revision;
     if (ref($report_or_rev) && eval { $report_or_rev->can('revision') }) {
@@ -122,6 +139,7 @@ sub _format_body {
     } elsif (defined $report_or_rev && !ref($report_or_rev)) {
         $revision = $report_or_rev;
     }
+    $revision = _decode_utf8_safe($revision) if defined $revision;
 
     my @lines;
     push @lines, "changetrack-ng detected changes on $host at $date";
@@ -134,18 +152,20 @@ sub _format_body {
         my $label = $c->{is_removed} ? 'REMOVED'
                   : $c->{is_new}     ? 'NEW'
                   :                    'CHANGED';
-        push @lines, "$label: $c->{path}";
+        my $path = _decode_utf8_safe($c->{path});
+        push @lines, "$label: $path";
 
-        if (defined $c->{revision} && length $c->{revision}
-            && (!defined $revision || $c->{revision} ne $revision)) {
-            push @lines, "  Revision: $c->{revision}";
+        my $c_rev = defined $c->{revision} ? _decode_utf8_safe($c->{revision}) : undef;
+        if (defined $c_rev && length $c_rev
+            && (!defined $revision || $c_rev ne $revision)) {
+            push @lines, "  Revision: $c_rev";
         }
 
         if ($c->{meta_change}) {
-            push @lines, "  Metadata: $c->{meta_change}";
+            push @lines, "  Metadata: " . _decode_utf8_safe($c->{meta_change});
         }
 
-        my @diff = $self->_diff_text_for($c);
+        my @diff = map { _decode_utf8_safe($_) } $self->_diff_text_for($c);
         if (@diff) {
             push @lines, "  Diff:";
             push @lines, "    $_" for @diff;
@@ -160,9 +180,12 @@ sub _format_body {
 sub _send_one {
     my ($self, $sendmail, $recipient, $host, $date, $body) = @_;
 
-    my $from    = $self->{from};
-    my $subject = "[changetrack-ng] Changes on $host \@ $date";
-    my $to      = $recipient;
+    my $from    = _decode_utf8_safe($self->{from});
+    my $host_s  = _decode_utf8_safe($host);
+    my $date_s  = _decode_utf8_safe($date);
+    my $subject = "[changetrack-ng] Changes on $host_s \@ $date_s";
+    my $to      = _decode_utf8_safe($recipient);
+    $body       = _decode_utf8_safe($body);
 
     # Strip CR/LF to prevent mail-header injection via config-sourced values.
     for my $field (\$from, \$to, \$subject) {
@@ -179,7 +202,9 @@ sub _send_one {
     my $msg = "From: $from\n"
         . "To: $to\n"
         . "Subject: $subject\n"
+        . "MIME-Version: 1.0\n"
         . "Content-Type: text/plain; charset=UTF-8\n"
+        . "Content-Transfer-Encoding: 8bit\n"
         . "\n"
         . $body;
 
