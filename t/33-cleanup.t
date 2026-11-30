@@ -8,8 +8,9 @@
 #   reuse (CTNG-30), revert revision validation (CTNG-31), unknown-option
 #   handling (CTNG-29), and the corrected symlink snapshot prefix (CTNG-32).
 #
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 use Test::More;
 use FindBin qw($RealBin);
 use File::Spec;

@@ -7,8 +7,9 @@
 # 09-notify-file.t - Tests for the per-event OTel-shaped File notifier.
 #
 
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 use Test::More;
 use FindBin qw($RealBin);
 use File::Spec;

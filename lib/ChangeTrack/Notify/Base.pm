@@ -9,8 +9,9 @@
 
 package ChangeTrack::Notify::Base;
 
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 =head1 NAME
 
 ChangeTrack::Notify::Base - abstract base class for changetrack-ng notifiers

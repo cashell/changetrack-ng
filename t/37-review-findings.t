@@ -10,8 +10,9 @@
 #   3. Notifier failure bubbling and warning recording in Report
 #   4. Debian rules and RPM spec placeholder substitutions
 #
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 use Test::More;
 use FindBin qw($RealBin);
 use File::Spec;

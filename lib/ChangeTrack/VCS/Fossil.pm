@@ -10,8 +10,9 @@
 
 package ChangeTrack::VCS::Fossil;
 
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 =head1 NAME
 
 ChangeTrack::VCS::Fossil - Fossil VCS backend for changetrack-ng

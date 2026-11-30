@@ -35,8 +35,9 @@ The description line must start with the file/module name, then ` - `, then a co
 # changetrack-ng - Main CLI entry point; parses options and dispatches
 #   to subcommands (run, init, status, diff, log, revert, update-ignore).
 #
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 ```
 
 ### lib/ (module) files
@@ -53,8 +54,9 @@ use warnings;
 #
 package ChangeTrack::Runner;
 
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 
 =head1 NAME
 
@@ -76,8 +78,9 @@ ChangeTrack::Runner - Main orchestration engine
 #######################################################################
 # 06-vcs-git.t - Tests for Git VCS backend (ChangeTrack::VCS::Git).
 #
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 use Test::More;
 ```
 
@@ -123,7 +126,7 @@ Minor sections (single line or surrounding blank comment lines):
 
 This project uses modern, idiomatic Perl 5.20+:
 
-- **Always**: `use strict; use warnings; use feature qw(say state);`
+- **Always**: `use v5.20; use warnings; use utf8;` (`use v5.20;` enables `strict` and the `:5.20` feature bundle, including `say` and `state`)
 - **Prefer**: `say` over `print "...\n"`, `state` for persistent lexical variables
 - **Allowed**: `s///r` (non-destructive substitution), `\h`/`\v` character classes, postfix dereferencing (`$hashref->%*`)
 - **Forbidden**:

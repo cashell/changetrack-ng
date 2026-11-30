@@ -6,6 +6,11 @@ All notable changes will be documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- **Modern Perl pragma standardization (`use v5.20; use warnings; use utf8;`):**
+ - Standardized all Perl scripts, modules, tools, and tests on `use v5.20; use warnings; use utf8;`, removing redundant `use strict;` and `use feature` directives (since `use v5.20;` implies `strict` and the `:5.20` feature bundle) and updating developer documentation (`CONTRIBUTING.md`, `AGENTS.md`).
+
 ### Fixed
 
 - **Email MIME headers and UTF-8 encoding (`ChangeTrack::Notify::Email`):**

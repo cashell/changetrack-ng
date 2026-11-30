@@ -10,8 +10,9 @@
 
 package ChangeTrack::Notify::OTLP;
 
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 =head1 NAME
 
 ChangeTrack::Notify::OTLP - OpenTelemetry (OTLP/HTTP) notifier for changetrack-ng
@@ -28,7 +29,6 @@ and heartbeat enabled by default.
 
 =cut
 
-use feature qw(state);
 use parent 'ChangeTrack::Notify::Base';
 use JSON::PP ();
 use HTTP::Tiny ();

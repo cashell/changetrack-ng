@@ -10,8 +10,9 @@
 
 package ChangeTrack::VCS::SVN;
 
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 =head1 NAME
 
 ChangeTrack::VCS::SVN - Subversion VCS backend for changetrack-ng

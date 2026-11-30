@@ -9,8 +9,9 @@
 
 package ChangeTrack::VCS::Base;
 
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 use Carp qw(croak);
 use File::Basename qw(dirname);
 use File::Copy qw(copy move);

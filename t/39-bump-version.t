@@ -6,8 +6,9 @@
 ########################################################################
 # 39-bump-version.t - Tests for tools/bump-version atomic version orchestrator.
 #
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 use Test::More;
 use FindBin qw($RealBin);
 use File::Spec;
@@ -80,8 +81,9 @@ ok(-x $tool, 'tools/bump-version is executable');
     my %mock_files = (
         File::Spec->catfile($tmp_dir, 'lib', 'ChangeTrack', 'Version.pm') => <<'EOF',
 package ChangeTrack::Version;
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 our $VERSION = '0.7.3';
 1;
 EOF

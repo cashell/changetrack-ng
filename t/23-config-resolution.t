@@ -7,8 +7,9 @@
 # 23-config-resolution.t - Tests for config resolution.
 #
 
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 use Test::More;
 use FindBin qw($RealBin);
 use File::Spec;

@@ -7,8 +7,9 @@
 # 28-manifest-query.t - Tests for tools/manifest-query: --validate,
 #   --dist, --category, --field, --deps-deb, --build-deps-deb.
 #
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 use Test::More;
 use File::Temp qw(tempdir);
 use File::Spec;
