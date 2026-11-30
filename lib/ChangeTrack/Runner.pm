@@ -10,8 +10,9 @@
 
 package ChangeTrack::Runner;
 
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 =head1 NAME
 
 ChangeTrack::Runner - main orchestration for changetrack-ng
@@ -94,7 +95,6 @@ or modifying disk.
 
 =cut
 
-use feature qw(say);
 use Carp qw(croak);
 use File::Find qw(find);
 use File::Basename qw(basename dirname);

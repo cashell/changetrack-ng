@@ -7,8 +7,9 @@
 # 30-run-cmd.t - Tests for run_cmd drain-to-EOF, signal-aware exit code,
 #   and the optional wall-clock timeout watchdog (CTNG-06, CTNG-23).
 #
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 use Test::More;
 use FindBin qw($RealBin);
 use File::Spec;

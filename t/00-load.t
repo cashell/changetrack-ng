@@ -7,8 +7,9 @@
 # 00-load.t - Tests for load.
 #
 
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 use Test::More;
 use FindBin qw($RealBin);
 use File::Spec;

@@ -7,12 +7,14 @@
 # 07-notify-email.t - Tests for notify email.
 #
 
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 use Test::More;
 use FindBin qw($RealBin);
 use File::Spec;
 use File::Temp qw(tempfile tempdir);
+use Encode ();
 use lib File::Spec->catdir($RealBin, '..', 'lib');
 use lib File::Spec->catdir($RealBin, 'lib');
 
@@ -271,7 +273,7 @@ use_ok('ChangeTrack::Test::MockSendmail');
 
     open(my $fh, '>', $bin) or die "Cannot write fake sendmail: $!";
     print {$fh} "#!/usr/bin/env perl\n";
-    print {$fh} "use strict; use warnings;\n";
+    print {$fh} "use v5.20; use warnings; use utf8;\n";
     print {$fh} "open(my \\\$cfh, '>', '$cap') or die \\\$!;\n";
     print {$fh} "print {\\\$cfh} \\\"called\\n\\\";\n";
     print {$fh} "close(\\\$cfh);\n";
@@ -476,6 +478,70 @@ use_ok('ChangeTrack::Test::MockSendmail');
     # 4-arg call with scalar revision
     my $body4 = $n->_format_body($changes, 'myhost', '2026-11-12T00:00:00', 'git-sha-789');
     like($body4, qr/^Revision:\s*git-sha-789$/m, '4-arg _format_body includes Revision: git-sha-789');
+}
+
+########################################################################
+# UTF-8 Encoding And MIME Headers
+########################################################################
+{
+    my @cases = (
+        {
+            name   => 'raw UTF-8 bytes',
+            diff   => ["+# caf\xC3\xA9", "+# \xE2\x98\x83"],
+            like   => [qr/\+# caf\xC3\xA9/, qr/\+# \xE2\x98\x83/],
+            unlike => [qr/\xC3\x83\xC2\xA9/, qr/\xC3\xA2\xC2\x98\xC2\x83/],
+        },
+        {
+            name => 'decoded Perl chars',
+            diff => ["+# r\x{00e9}sum\x{00e9}", "+# \x{2603}"],
+            like => [qr/\+# r\xC3\xA9sum\xC3\xA9/, qr/\+# \xE2\x98\x83/],
+        },
+        {
+            name   => 'mixed raw UTF-8 and decoded wide char',
+            diff   => ["+# caf\xC3\xA9", "+# \x{2603}"],
+            like   => [qr/\+# caf\xC3\xA9/, qr/\+# \xE2\x98\x83/],
+            unlike => [qr/\xC3\x83\xC2\xA9/],
+        },
+        {
+            name => 'raw Latin-1 fallback',
+            diff => ["+# caf\xE9"],
+            like => [qr/\+# caf\xC3\xA9/],
+        },
+    );
+
+    for my $case (@cases) {
+        my ($script, $capture) = ChangeTrack::Test::MockSendmail->create;
+        my $n = ChangeTrack::Notify::Email->new(
+            sendmail_path => $script,
+            from          => 'ct@testhost',
+            to            => ['admin@example.com'],
+        );
+        my $report = ChangeTrack::Report->new(start_time => 1000000000);
+        $report->add_change(
+            path         => '/etc/utf8.conf',
+            is_new       => 0,
+            is_sensitive => 0,
+            diff         => $case->{diff},
+            meta_change  => '',
+        );
+
+        my @warn;
+        local $SIG{__WARN__} = sub { push @warn, @_ };
+        $n->send($report);
+        is(scalar @warn, 0, "$case->{name}: no warnings");
+
+        my $cap = ChangeTrack::Test::MockSendmail->read_capture($capture);
+        ok(defined $cap, "$case->{name}: capture readable");
+        is($cap->{headers}{'MIME-Version'}, '1.0', "$case->{name}: MIME-Version header");
+        is($cap->{headers}{'Content-Type'}, 'text/plain; charset=UTF-8', "$case->{name}: Content-Type header");
+        is($cap->{headers}{'Content-Transfer-Encoding'}, '8bit', "$case->{name}: Content-Transfer-Encoding header");
+        like($cap->{body}, $_, "$case->{name}: body matches UTF-8") for @{ $case->{like} };
+        unlike($cap->{body}, $_, "$case->{name}: body not double-encoded") for @{ $case->{unlike} // [] };
+        my $valid_utf8 = eval { Encode::decode('UTF-8', $cap->{body}, Encode::FB_CROAK()); 1 };
+        ok($valid_utf8, "$case->{name}: body is valid UTF-8");
+
+        unlink $script, $capture;
+    }
 }
 
 done_testing();

@@ -10,8 +10,9 @@
 
 package ChangeTrack::VCS::Git;
 
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 =head1 NAME
 
 ChangeTrack::VCS::Git - Git VCS backend for changetrack-ng

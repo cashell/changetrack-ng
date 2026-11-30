@@ -7,8 +7,9 @@
 # 09-notify-file.t - Tests for the per-event OTel-shaped File notifier.
 #
 
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 use Test::More;
 use FindBin qw($RealBin);
 use File::Spec;
@@ -29,7 +30,7 @@ sub all_records {
     while (my $line = <$fh>) {
         next unless $line =~ /\S/;
         chomp $line;
-        push @recs, eval { JSON::PP->new->decode($line) };
+        push @recs, eval { JSON::PP->new->utf8->decode($line) };
     }
     close($fh);
     return @recs;
@@ -347,6 +348,36 @@ sub last_record { my @r = all_records(@_); return $r[-1]; }
     my $rec_norev = last_record($log_norev);
     ok(!exists $rec_norev->{attributes}{'vcs.revision'},           'vcs.revision omitted when undef');
     ok(!exists $rec_norev->{attributes}{'config_change.revision'}, 'config_change.revision omitted when undef');
+}
+
+########################################################################
+# UTF-8 Diff Normalization And Byte-Cap Accounting
+########################################################################
+{
+    my $log = "$dir/utf8.log";
+    my $n   = ChangeTrack::Notify::File->new(
+        path           => $log,
+        full_diff      => 1,
+        max_diff_bytes => 9,
+    );
+
+    my $report = ChangeTrack::Report->new(start_time => 1000000000);
+    $report->add_change(path => '/etc/utf8.conf', diff => ["+# caf\xC3\xA9"]);
+    $n->send($report);
+
+    open(my $fh, '<', $log) or die "Cannot read $log: $!";
+    local $/;
+    my $raw = <$fh>;
+    close($fh);
+
+    like($raw,   qr/\+# caf\xC3\xA9/,  'file log raw bytes contain single-encoded UTF-8');
+    unlike($raw, qr/\xC3\x83\xC2\xA9/, 'file log raw bytes not double-encoded');
+
+    my $rec = last_record($log);
+    is($rec->{attributes}{'config_change.diff'}, "+# caf\x{00e9}",
+        'file log decoded record has expected character string');
+    ok(!exists $rec->{attributes}{'config_change.diff_truncated'},
+        '9-byte UTF-8 diff not truncated at max_diff_bytes=9');
 }
 
 done_testing();

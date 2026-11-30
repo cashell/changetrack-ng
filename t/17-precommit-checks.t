@@ -7,8 +7,9 @@
 # 17-precommit-checks.t - Tests for precommit checks.
 #
 
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 use Test::More;
 use FindBin qw($RealBin);
 use File::Spec;

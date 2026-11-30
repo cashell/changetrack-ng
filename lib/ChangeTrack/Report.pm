@@ -10,8 +10,9 @@
 
 package ChangeTrack::Report;
 
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 =head1 NAME
 
 ChangeTrack::Report - accumulates per-file change records during a run

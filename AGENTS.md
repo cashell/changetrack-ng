@@ -121,7 +121,7 @@ Implication chain: `--trace` → `--debug` → `--verbose`. All diagnostic outpu
 ## Key Design Constraints
 
 - **Zero non-core dependencies** - only Perl core modules. `HTTP::Tiny`, `JSON::PP`, `IO::Compress::Gzip` are all core ≥5.14.
-- **Modern and Idiomatic Perl** - readable, maintainable style. `strict`/`warnings`/`feature qw(say state)`. No subroutine signatures (not stable until 5.36).
+- **Modern and Idiomatic Perl** - readable, maintainable style. `use v5.20; use warnings; use utf8;` (`use v5.20;` enables `strict` and the `:5.20` feature bundle, including `say` and `state`). No subroutine signatures (not stable until 5.36).
 - **Perl 5.20 floor** - gets `JSON::PP`, `HTTP::Tiny`, `\h`/`\v`, `s///r` in core.
 - **Sensitive file protection** - auto-detected by mode; diff suppression in notifications.
 - **Locking** - `flock` pidfile; silently skip if locked (cron-safe).
@@ -159,8 +159,9 @@ The description line is mandatory and must start with the file/module name, then
 # changetrack-ng - Main CLI entry point; parses options and dispatches
 #   to subcommands (run, init, status, diff, log, show, revert).
 #
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 ```
 
 **lib/ (module) file:**
@@ -177,8 +178,9 @@ use warnings;
 #
 package ChangeTrack::Runner;
 
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 
 =head1 NAME
 
@@ -196,8 +198,9 @@ ChangeTrack::Runner - Main orchestration engine
 #######################################################################
 # 01-config-v2.t - Tests for v2 INI config parsing (ChangeTrack::Config).
 #
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 use Test::More;
 ```
 

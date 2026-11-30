@@ -10,8 +10,9 @@
 
 package ChangeTrack::Util;
 
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 =head1 NAME
 
 ChangeTrack::Util - shared utility functions for changetrack-ng
@@ -119,7 +120,6 @@ C<timeout> argument is given (module global C<$DEFAULT_TIMEOUT>).  A value of
 
 =cut
 
-use feature qw(state);
 use Carp qw(croak carp);
 use File::Basename qw(dirname);
 use File::Copy qw(copy);

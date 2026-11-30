@@ -10,8 +10,9 @@
 
 package ChangeTrack::Metadata;
 
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 =head1 NAME
 
 ChangeTrack::Metadata - JSONL sidecar for per-file stat snapshots
@@ -115,7 +116,6 @@ then rename).  Resets dirty state to 0.  Missing-type records are not written.
 
 =cut
 
-use feature qw(state);
 use Carp qw(croak carp);
 use JSON::PP ();
 use File::Temp ();

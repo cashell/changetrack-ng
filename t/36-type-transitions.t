@@ -8,8 +8,9 @@
 #   (file <-> symlink, trackable <-> non-trackable) and metadata safety.
 #
 
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 use Test::More;
 use FindBin qw($RealBin);
 use File::Spec;

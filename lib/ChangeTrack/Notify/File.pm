@@ -10,8 +10,9 @@
 
 package ChangeTrack::Notify::File;
 
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 =head1 NAME
 
 ChangeTrack::Notify::File - per-event NDJSON log notifier for changetrack-ng

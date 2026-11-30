@@ -7,8 +7,9 @@
 # 08-notify-webhook.t - Tests for notify webhook.
 #
 
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 use Test::More;
 use FindBin qw($RealBin);
 use File::Spec;
@@ -498,6 +499,31 @@ sub make_report {
     ok(defined $p,                               'e2e HTTP payload received');
     is($p->{revision}, 'v1.2.3-commit',          'e2e HTTP payload contains top-level revision');
     is($p->{files}[0]{revision}, 'v1.2.3-commit', 'e2e HTTP payload file entry contains revision');
+}
+
+########################################################################
+# UTF-8 Diff Normalization And Byte-Cap Accounting
+########################################################################
+{
+    my $n = ChangeTrack::Notify::Webhook->new(
+        url            => 'http://127.0.0.1:9999/',
+        full_diff      => 1,
+        max_diff_bytes => 9,
+    );
+    my $r = ChangeTrack::Report->new(start_time => 1000000000);
+    $r->add_change(path => '/etc/utf8.conf', diff => ["+# caf\xC3\xA9"]);
+
+    my $payload = $n->_build_payload($r, 0);
+    ok(!$payload->{files}[0]{diff_truncated},
+        '9-byte UTF-8 diff not truncated at max_diff_bytes=9');
+
+    my $json = JSON::PP->new->utf8->encode($payload);
+    like($json,   qr/\+# caf\xC3\xA9/,     'webhook JSON wire bytes contain single-encoded UTF-8');
+    unlike($json, qr/\xC3\x83\xC2\xA9/,    'webhook JSON wire bytes not double-encoded');
+
+    my $decoded = JSON::PP->new->utf8->decode($json);
+    is($decoded->{files}[0]{diff}, "+# caf\x{00e9}",
+        'webhook JSON decodes back to expected character string');
 }
 
 done_testing();
