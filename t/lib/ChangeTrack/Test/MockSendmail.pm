@@ -1,9 +1,10 @@
-﻿package ChangeTrack::Test::MockSendmail;
+package ChangeTrack::Test::MockSendmail;
 # SPDX-FileCopyrightText: 2026 Christopher Cashell <topher+github@zyp.org>
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 use File::Temp qw(tempfile);
 use File::Basename qw(dirname);
 use File::Path qw(make_path);
@@ -22,8 +23,9 @@ sub create {
 
     print $sfh <<"END_SCRIPT";
 #!/usr/bin/env perl
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 
 my \$capture = '$capture_path';
 open(my \$fh, '>', \$capture) or die "Cannot write capture: \$!";

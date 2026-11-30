@@ -7,8 +7,9 @@
 # 32-detection-fidelity.t - Tests for the ctime content fast-path (CTNG-19)
 #   and webhook sensitive-count suppression + diff cap (CTNG-21, CTNG-22).
 #
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 use Test::More;
 use FindBin qw($RealBin);
 use File::Spec;

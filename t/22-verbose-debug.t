@@ -7,8 +7,9 @@
 # 22-verbose-debug.t - Tests for verbose debug.
 #
 
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 use Test::More;
 use FindBin qw($RealBin);
 use File::Spec;

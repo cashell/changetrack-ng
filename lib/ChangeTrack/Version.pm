@@ -9,8 +9,9 @@
 
 package ChangeTrack::Version;
 
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 =head1 NAME
 
 ChangeTrack::Version - single-source version authority for changetrack-ng

@@ -5,6 +5,10 @@ All notable changes will be documented here.
 **Project homepage:** <https://github.com/cashell/changetrack-ng>
 
 ## [Unreleased]
+### Changed
+
+- **Modern Perl pragma standardization:** Standardized all scripts, modules, tools, tests, and developer docs on `use v5.20; use warnings; use utf8;`, removing redundant `use strict;` and `use feature` directives (and stripping a stray UTF-8 BOM from `MockSendmail.pm`).
+
 ### Fixed
 
 - **Notification UTF-8 encoding & email MIME headers:** Added `MIME-Version: 1.0` and `Content-Transfer-Encoding: 8bit` headers in `ChangeTrack::Notify::Email`, and added shared `_decode_utf8_safe()` UTF-8 normalization in `ChangeTrack::Notify::Base` (applied across Email, Webhook, OTLP, and File notifiers) to prevent double UTF-8 encoding of raw VCS diff bytes and paths.

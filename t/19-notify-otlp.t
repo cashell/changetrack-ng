@@ -7,8 +7,9 @@
 # 19-notify-otlp.t - Tests for notify otlp.
 #
 
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 use Test::More;
 use FindBin qw($RealBin);
 use File::Spec;

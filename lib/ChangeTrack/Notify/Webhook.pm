@@ -10,8 +10,9 @@
 
 package ChangeTrack::Notify::Webhook;
 
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 =head1 NAME
 
 ChangeTrack::Notify::Webhook - HTTP webhook notifier for changetrack-ng

@@ -7,8 +7,9 @@
 # 07-notify-email.t - Tests for notify email.
 #
 
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 use Test::More;
 use FindBin qw($RealBin);
 use File::Spec;
@@ -272,7 +273,7 @@ use_ok('ChangeTrack::Test::MockSendmail');
 
     open(my $fh, '>', $bin) or die "Cannot write fake sendmail: $!";
     print {$fh} "#!/usr/bin/env perl\n";
-    print {$fh} "use strict; use warnings;\n";
+    print {$fh} "use v5.20; use warnings; use utf8;\n";
     print {$fh} "open(my \\\$cfh, '>', '$cap') or die \\\$!;\n";
     print {$fh} "print {\\\$cfh} \\\"called\\n\\\";\n";
     print {$fh} "close(\\\$cfh);\n";

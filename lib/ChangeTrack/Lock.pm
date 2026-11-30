@@ -9,8 +9,9 @@
 
 package ChangeTrack::Lock;
 
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 =head1 NAME
 
 ChangeTrack::Lock - flock-based run lock for changetrack-ng

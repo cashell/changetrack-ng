@@ -10,8 +10,9 @@
 
 package ChangeTrack::Notify::Email;
 
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 =head1 NAME
 
 ChangeTrack::Notify::Email - email notifier for changetrack-ng
@@ -29,7 +30,6 @@ message header and file change blocks.  Heartbeat is always disabled (anti-spam)
 
 =cut
 
-use feature qw(say);
 use parent 'ChangeTrack::Notify::Base';
 use Carp qw(carp);
 use Encode qw(encode);

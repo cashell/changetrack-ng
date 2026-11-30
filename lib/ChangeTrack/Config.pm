@@ -9,8 +9,9 @@
 #
 package ChangeTrack::Config;
 
-use strict;
+use v5.20;
 use warnings;
+use utf8;
 
 =head1 NAME
 
@@ -103,7 +104,6 @@ C<@include> files.
 
 =cut
 
-use feature qw(say state);
 use Carp    qw(croak carp);
 
 our $VERSION = do { require ChangeTrack::Version; $ChangeTrack::Version::VERSION };
