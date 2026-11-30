@@ -110,6 +110,18 @@ sub _sensitive_notify_allowed {
     return lc($v) eq 'allow';
 }
 
+# _decode_utf8_safe -- Normalize raw UTF-8 bytes from external VCS commands
+# into Perl character strings without double-encoding already-decoded strings,
+# falling back to Latin-1 byte semantics if the input is not valid UTF-8.
+sub _decode_utf8_safe {
+    my ($self, $str) = @_;
+    return $str if !defined $str || utf8::is_utf8($str) || $str !~ /[^\x00-\x7F]/;
+
+    require Encode;
+    my $decoded = eval { Encode::decode('UTF-8', $str, Encode::FB_CROAK() | Encode::LEAVE_SRC()) };
+    return defined $decoded ? $decoded : $str;
+}
+
 # _diff_text_for -- Return diff lines for a change entry.
 # Suppresses the diff content and returns a placeholder when the file is
 # sensitive and sensitive_notify is not 'allow'.
@@ -118,7 +130,7 @@ sub _diff_text_for {
     if ($change->{is_sensitive} && !$self->_sensitive_notify_allowed) {
         return ('[diff suppressed -- sensitive file; view via VCS log]');
     }
-    return @{ $change->{diff} // [] };
+    return map { $self->_decode_utf8_safe($_) } @{ $change->{diff} // [] };
 }
 
 # _truncate_diff -- Cap a diff string at max_diff_bytes encoded UTF-8 bytes.
@@ -127,6 +139,7 @@ sub _diff_text_for {
 # multibyte character.
 sub _truncate_diff {
     my ($self, $text) = @_;
+    $text = $self->_decode_utf8_safe($text);
     my $limit = $self->{max_diff_bytes} // 0;
     return wantarray ? ($text, 0) : $text unless $limit && $limit > 0;
 
@@ -155,7 +168,7 @@ sub _build_change_event {
     }
     $observed_unix //= time();
 
-    my $path = $change->{path};
+    my $path = $self->_decode_utf8_safe($change->{path});
     my $change_type = ($change->{removed} || $change->{is_removed}) ? 'removed'
                     : ($change->{is_new} ? 'created' : 'modified');
     my $event_name  = ($change_type eq 'modified') ? 'changetrack.file.changed'
@@ -214,7 +227,7 @@ sub _build_change_event {
     }
 
     if ($change->{meta_change}) {
-        $attrs{'config_change.meta_summary'} = $change->{meta_change};
+        $attrs{'config_change.meta_summary'} = $self->_decode_utf8_safe($change->{meta_change});
     }
 
     if ($self->{emit_recipients} && @{ $change->{recipients} // [] }) {
@@ -227,7 +240,8 @@ sub _build_change_event {
         $diff_text      = "[diff suppressed -- sensitive file; view via VCS log]";
         $diff_truncated = 0;
     } elsif (ref($change->{diff}) eq 'ARRAY' && @{ $change->{diff} }) {
-        my ($cut, $trunc) = $self->_truncate_diff(join("\n", @{ $change->{diff} }));
+        my $joined = join("\n", map { $self->_decode_utf8_safe($_) } @{ $change->{diff} });
+        my ($cut, $trunc) = $self->_truncate_diff($joined);
         $diff_text      = $cut;
         $diff_truncated = $trunc ? 1 : 0;
     }

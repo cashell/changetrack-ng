@@ -5,6 +5,9 @@ All notable changes will be documented here.
 **Project homepage:** <https://github.com/cashell/changetrack-ng>
 
 ## [Unreleased]
+### Fixed
+
+- **Notification UTF-8 encoding & email MIME headers:** Added `MIME-Version: 1.0` and `Content-Transfer-Encoding: 8bit` headers in `ChangeTrack::Notify::Email`, and added shared `_decode_utf8_safe()` UTF-8 normalization in `ChangeTrack::Notify::Base` (applied across Email, Webhook, OTLP, and File notifiers) to prevent double UTF-8 encoding of raw VCS diff bytes and paths.
 
 ## [0.7.6] - 2026-11-17
 ### Added

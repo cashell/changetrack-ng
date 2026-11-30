@@ -93,7 +93,7 @@ sub _build_payload {
             # magnitude to the endpoint suppression is meant to protect).
             my $suppressed = $c->{is_sensitive} && !$self->_sensitive_notify_allowed;
             my $entry = {
-                path               => $c->{path},
+                path               => $self->_decode_utf8_safe($c->{path}),
                 is_new             => $c->{is_new}       ? JSON::PP::true() : JSON::PP::false(),
                 is_removed         => $c->{is_removed}   ? JSON::PP::true() : JSON::PP::false(),
                 is_sensitive       => $c->{is_sensitive} ? JSON::PP::true() : JSON::PP::false(),
@@ -105,8 +105,8 @@ sub _build_payload {
                 $entry->{revision} = $c->{revision};
             }
             if ($self->{full_diff} && !$suppressed) {
-                my ($text, $truncated)
-                    = $self->_truncate_diff(join("\n", @{ $c->{diff} // [] }));
+                my $joined = join("\n", map { $self->_decode_utf8_safe($_) } @{ $c->{diff} // [] });
+                my ($text, $truncated) = $self->_truncate_diff($joined);
                 $entry->{diff}           = $text;
                 $entry->{diff_truncated} = $truncated ? JSON::PP::true() : JSON::PP::false();
             }
@@ -131,7 +131,7 @@ sub _build_payload {
 
     $payload{message} = $is_heartbeat
         ? 'changetrack-ng heartbeat (no changes)'
-        : ($report->{message} // '');
+        : $self->_decode_utf8_safe($report->{message} // '');
 
     return \%payload;
 }

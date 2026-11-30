@@ -134,7 +134,8 @@ sub _format_body {
         my $label = $c->{is_removed} ? 'REMOVED'
                   : $c->{is_new}     ? 'NEW'
                   :                    'CHANGED';
-        push @lines, "$label: $c->{path}";
+        my $path = $self->_decode_utf8_safe($c->{path});
+        push @lines, "$label: $path";
 
         if (defined $c->{revision} && length $c->{revision}
             && (!defined $revision || $c->{revision} ne $revision)) {
@@ -142,7 +143,8 @@ sub _format_body {
         }
 
         if ($c->{meta_change}) {
-            push @lines, "  Metadata: $c->{meta_change}";
+            my $meta = $self->_decode_utf8_safe($c->{meta_change});
+            push @lines, "  Metadata: $meta";
         }
 
         my @diff = $self->_diff_text_for($c);
@@ -179,7 +181,9 @@ sub _send_one {
     my $msg = "From: $from\n"
         . "To: $to\n"
         . "Subject: $subject\n"
+        . "MIME-Version: 1.0\n"
         . "Content-Type: text/plain; charset=UTF-8\n"
+        . "Content-Transfer-Encoding: 8bit\n"
         . "\n"
         . $body;
 
