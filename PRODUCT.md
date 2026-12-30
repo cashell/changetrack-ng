@@ -2,7 +2,7 @@
 
 **Homepage:** <https://github.com/cashell/changetrack-ng>
 
-Version: 0.7.6
+Version: 0.7.7
 
 For quick start and reference, see [README.md](README.md). For deployment and package building, see [INSTALL.md](INSTALL.md). For engineering internals, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
@@ -44,7 +44,7 @@ It is a complete rewrite of the original `changetrack` (last maintained 2009), c
 | `diff [path] [rev1] [rev2]` | Show unified diff for pending (including directories/metadata) or historical changes |
 | `log [path]` | Show VCS history for a tracked path, directory, or repository |
 | `show <path> <rev>` | Print historical content (or symlink target) and metadata at a revision |
-| `revert <path> <rev>` | Restore a file to a specific historical revision (supports `--dry-run`) |
+| `revert <path> <rev>` | Restore a file to a specific historical revision (supports `--dry-run`; pins parent directories with `O_NOFOLLOW` and refuses untrusted parent symlinks) |
 
 ---
 

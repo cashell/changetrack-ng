@@ -89,9 +89,10 @@ Retrieve the content of I<$path> at revision I<$rev> without mutating the live
 file or mirror working tree.  Returns a hashref:
 C<{ is_symlink => bool, target => str|undef, content => str }>.
 
-=item $vcs->revert($path, $rev)
+=item $vcs->revert($path, $rev [, $opts])
 
-Restore I<$path> to revision I<$rev>.
+Restore I<$path> to revision I<$rev>.  Optional I<$opts> hashref is forwarded
+to C<ChangeTrack::Util::restore_mirror_path()>.
 
 =item $vcs->metadata_at_revision($path, $rev)
 

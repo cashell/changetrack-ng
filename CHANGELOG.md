@@ -5,6 +5,12 @@ All notable changes will be documented here.
 **Project homepage:** <https://github.com/cashell/changetrack-ng>
 
 ## [Unreleased]
+
+## [0.7.7] - 2026-12-30
+### Security
+
+- **Revert parent-symlink traversal & race fixes:** Hardened `ChangeTrack::Util::restore_mirror_path()` (and added `validate_restore_path()`, called from `Runner::validate_revert()` before interactive confirmation) to pin parent directories step-by-step in a forked child using `O_RDONLY | O_DIRECTORY | O_NOFOLLOW` and `fchdir(2)`. Symlink parent components are refused unless owned by root inside a root-owned directory that is non-group/world-writable or sticky, and `..` components are rejected. Restores now stream from a pre-opened mirror handle into a newly created `O_CREAT | O_EXCL | O_NOFOLLOW` tempfile handle, apply `fchown` then `fchmod` directly on that handle before atomic `rename`, and atomically rename symlink snapshots. Removed the post-revert path-based `_restore_file_metadata()` call from `ChangeTrack::Runner`. Thank you to kta1kri (<https://github.com/kta1kri>) for reporting the parent-symlink privilege escalation vulnerability.
+
 ### Changed
 
 - **Modern Perl pragma standardization:** Standardized all scripts, modules, tools, tests, and developer docs on `use v5.20; use warnings; use utf8;`, removing redundant `use strict;` and `use feature` directives (and stripping a stray UTF-8 BOM from `MockSendmail.pm`).

@@ -276,7 +276,7 @@ unit files. The template is installed by `make install-hooks`.
 | `diff [path] [rev1] [rev2]` | Show pending diff (including directories and metadata-only changes), `<rev1>` vs live, or `<rev1>` vs `<rev2>` |
 | `log [path]` | Show VCS history for a path, directory, or repository |
 | `show <path> <rev>` | Print historical content (or symlink target) and metadata at `<rev>` |
-| `revert <path> <rev>` | Restore file from a revision (acquires run lock; supports `--dry-run` preview) |
+| `revert <path> <rev>` | Restore file from a revision (acquires run lock; supports `--dry-run` preview; pins parent directories with `O_NOFOLLOW` and refuses untrusted parent symlinks) |
 
 ## Notification Channels
 

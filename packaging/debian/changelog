@@ -1,3 +1,16 @@
+changetrack-ng (0.7.7-1) unstable; urgency=high
+
+  * Security: harden revert against parent-symlink traversal, tempfile
+    path-reopen race, and post-revert path-based chmod/chown race using
+    O_DIRECTORY|O_NOFOLLOW + fchdir pinning and open-handle fchown/fchmod.
+    Thanks to kta1kri (https://github.com/kta1kri) for reporting the issue.
+  * Normalize notification UTF-8 encoding across Email, Webhook, OTLP, and
+    File notifiers and add MIME-Version and Content-Transfer-Encoding email
+    headers.
+  * Standardize Perl 5.20 pragmas (use v5.20; use warnings; use utf8;).
+
+ -- Christopher Cashell <topher+github@zyp.org>  Wed, 30 Dec 2026 00:00:00 +0000
+
 changetrack-ng (0.7.6-1) unstable; urgency=medium
 
   * Replace [global] ignore with [ignore] section and ignore.d/ drop-ins;

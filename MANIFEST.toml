@@ -17,8 +17,8 @@
 #   notes        - non-obvious context or caveats
 
 [meta]
-version     = "0.7.6"
-updated     = "2026-11-17"
+version     = "0.7.7"
+updated     = "2026-12-30"
 homepage    = "https://github.com/cashell/changetrack-ng"
 license     = "GPL-3.0-or-later"
 min_perl    = "5.20"
@@ -507,6 +507,12 @@ description = "Tests for mirror isolation: foreign VCS pruning, .gitignore/.gita
 dist        = ["full"]
 tags        = ["test"]
 tests       = ["mirror-isolation", "ChangeTrack::Runner", "ChangeTrack::VCS::Git", "ChangeTrack::VCS::SVN", "ChangeTrack::VCS::Mercurial"]
+
+[test."t/41-revert-symlink-safety.t"]
+description = "Tests for revert parent-symlink traversal refusal, pinned O_NOFOLLOW traversal, leaf symlink replacement, and CWD preservation"
+dist        = ["full"]
+tags        = ["test"]
+tests       = ["ChangeTrack::Util", "ChangeTrack::Runner", "revert-security"]
 
 ########################################################################
 # test_support
