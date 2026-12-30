@@ -4,7 +4,7 @@
 %{!?python3_sitelib: %global python3_sitelib %(python3 -c "import sysconfig; s = 'deb_system' if 'deb_system' in sysconfig.get_scheme_names() else 'posix_prefix'; print(sysconfig.get_path('purelib', s, vars={'base': '/usr', 'platbase': '/usr'}))" 2>/dev/null || echo /usr/lib/python3/dist-packages)}
 
 Name:           changetrack-ng
-Version:        0.7.6
+Version:        0.7.7
 Release:        1%{?dist}
 Summary:        System file change tracker with pluggable VCS and notification support
 
@@ -121,6 +121,15 @@ chmod 644 %{buildroot}%{_sysconfdir}/dnf/libdnf5-plugins/actions.d/changetrack-n
 
 
 %changelog
+* Wed Dec 30 2026 Christopher Cashell <topher+github@zyp.org> - 0.7.7-1
+- Security: harden revert against parent-symlink traversal, tempfile
+  path-reopen race, and post-revert path-based chmod/chown race using
+  O_DIRECTORY|O_NOFOLLOW + fchdir pinning and open-handle fchown/fchmod
+  (thanks to kta1kri, https://github.com/kta1kri)
+- Normalize notification UTF-8 encoding across Email, Webhook, OTLP, and
+  File notifiers and add MIME-Version and Content-Transfer-Encoding headers
+- Standardize Perl 5.20 pragmas (use v5.20; use warnings; use utf8;)
+
 * Tue Nov 17 2026 Christopher Cashell <topher+github@zyp.org> - 0.7.6-1
 - Replace [global] ignore with [ignore] section and ignore.d/ drop-ins;
   add two-stage ignore pruning, ** and [...] globs, and track.d/etc-full.conf
