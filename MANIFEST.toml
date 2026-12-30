@@ -508,6 +508,12 @@ dist        = ["full"]
 tags        = ["test"]
 tests       = ["mirror-isolation", "ChangeTrack::Runner", "ChangeTrack::VCS::Git", "ChangeTrack::VCS::SVN", "ChangeTrack::VCS::Mercurial"]
 
+[test."t/41-revert-symlink-safety.t"]
+description = "Tests for revert parent-symlink traversal refusal, pinned O_NOFOLLOW traversal, leaf symlink replacement, and CWD preservation"
+dist        = ["full"]
+tags        = ["test"]
+tests       = ["ChangeTrack::Util", "ChangeTrack::Runner", "revert-security"]
+
 ########################################################################
 # test_support
 ########################################################################

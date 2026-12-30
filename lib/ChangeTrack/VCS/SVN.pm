@@ -280,7 +280,7 @@ sub show_at_revision {
 # revert -- Restore $real_path to revision $rev using svn cat,
 # restoring to the live path while leaving the Subversion mirror clean at HEAD.
 sub revert {
-    my ($self, $real_path, $rev) = @_;
+    my ($self, $real_path, $rev, $opts) = @_;
     croak 'revert: revision required' unless defined $rev;
     $rev = _normalize_rev($rev);
     croak "unsafe revision: $rev" if $rev =~ /^-/;
@@ -298,7 +298,7 @@ sub revert {
     print {$tmp_fh} $r->{stdout};
     close($tmp_fh);
 
-    restore_mirror_path($tmp_file, $real_path);
+    restore_mirror_path($tmp_file, $real_path, $opts);
 }
 
 # metadata_at_revision -- Retrieve historical metadata record for $real_path

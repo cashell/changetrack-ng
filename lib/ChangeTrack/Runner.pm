@@ -105,7 +105,7 @@ use ChangeTrack::Config;
 use ChangeTrack::Lock;
 use ChangeTrack::Metadata;
 use ChangeTrack::Report;
-use ChangeTrack::Util qw(hostname set_debug redact_secrets);
+use ChangeTrack::Util qw(hostname set_debug redact_secrets validate_restore_path);
 
 our $VERSION = do { require ChangeTrack::Version; $ChangeTrack::Version::VERSION };
 
@@ -1636,12 +1636,14 @@ sub _is_non_diffable {
     return (-B $path) ? 1 : 0;     # binary
 }
 
-# validate_revert -- Verify config, initialized VCS, and that $path exists
-# at $rev before prompting for interactive confirmation.
+# validate_revert -- Verify config, initialized VCS, that $path exists
+# at $rev, and that restoring $path does not traverse an untrusted parent
+# symlink before prompting for interactive confirmation.
 sub validate_revert {
     my ($self, $path, $rev) = @_;
     my ($vcs, $cfg) = $self->_setup;
     $vcs->show_at_revision($path, $rev);
+    validate_restore_path($path);
     return 1;
 }
 
@@ -1689,84 +1691,22 @@ sub revert_path {
     my $hist_meta = eval { $vcs->metadata_at_revision($path, $rev) };
     my $md        = $self->_load_metadata($cfg);
     my $curr_meta = $md ? $md->record_for($path) : undef;
-    my $pre       = $self->_snapshot_existing_file($path);
 
     my $target_meta = (defined $hist_meta && keys %$hist_meta)
         ? $hist_meta
         : (defined $curr_meta && keys %$curr_meta)
             ? $curr_meta
-            : ($pre && !$pre->{is_symlink})
-                ? $pre
-                : undef;
+            : undef;
 
     eval {
-        $vcs->revert($path, $rev);
-        $self->_restore_file_metadata($path, $target_meta);
+        $vcs->revert($path, $rev, {
+            metadata     => $target_meta,
+            default_mode => 0644,
+        });
     };
     my $err = $@;
     $lock->release;
     croak $err if $err;
-}
-
-# _snapshot_existing_file -- Capture the current mode/uid/gid of $path
-# before a VCS revert so ownership can be restored afterwards.
-sub _snapshot_existing_file {
-    my $path = @_ > 1 ? $_[1] : $_[0];
-    return undef unless defined $path && (-e $path || -l $path);
-
-    my @st = lstat($path);
-    return undef unless @st;
-
-    return {
-        mode       => $st[2] & 07777,
-        uid        => $st[4] + 0,
-        gid        => $st[5] + 0,
-        is_symlink => (-l $path ? 1 : 0),
-    };
-}
-
-# _restore_file_metadata -- Re-apply historical or target mode and ownership to $path.
-# chown is only attempted when running as root (uid 0).  The target is
-# re-checked immediately before chmod/chown: mode/ownership restore applies
-# only to a regular file, so if the path now resolves to a symlink or a
-# non-regular file it is skipped rather than risk operating on the wrong target.
-sub _restore_file_metadata {
-    my ($self, $path, $target_meta) = @_;
-    if (@_ == 2 && !ref($_[0])) {
-        ($self, $path, $target_meta) = (undef, @_);
-    }
-
-    my @st = lstat($path);
-    # Return immediately without warning if !@st or -l _ (CORR-14)
-    return if !@st || -l _;
-
-    # If !-f _: emit warning and return
-    if (!-f _) {
-        $self->_warn("revert metadata restore skipped (not a regular file): $path") if $self;
-        return;
-    }
-
-    # Determine $mode:
-    my $mode;
-    if (defined $target_meta && defined $target_meta->{mode}
-        && !$target_meta->{is_symlink}
-        && (($target_meta->{type} // '') ne 'symlink')) {
-        if ($target_meta->{mode} =~ /^0[0-7]+$/) {
-            $mode = oct($target_meta->{mode});
-        } else {
-            $mode = $target_meta->{mode} & 07777;
-        }
-    } else {
-        $mode = 0644;
-    }
-
-    chmod($mode, $path)
-        or ($self && $self->_warn("revert metadata restore failed (chmod $path): $!"));
-
-    if ($> == 0 && defined $target_meta && defined $target_meta->{uid} && defined $target_meta->{gid}) {
-        chown($target_meta->{uid}, $target_meta->{gid}, $path)
-            or ($self && $self->_warn("revert metadata restore failed (chown $path): $!"));
-    }
 }
 
 # _validate_notifiers -- Validate all instantiated notifiers before the run begins.
